@@ -1,0 +1,7 @@
+python-telegram-bot==20.4
+gspread
+pandas
+python-dotenv
+apscheduler
+pytz
+oauth2client
