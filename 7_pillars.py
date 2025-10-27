@@ -205,4 +205,37 @@ async def main():
     await app.run_polling()
 
 if __name__ == "__main__":
+    import asyncio
+
+    async def main():
+        app = Application.builder().token(TOKEN).build()
+
+        conv = ConversationHandler(
+            entry_points=[CommandHandler("update", update_cmd)],
+            states={
+                ASK: [MessageHandler(filters.TEXT & ~filters.COMMAND, ask_next)],
+                CONFIRM: [MessageHandler(filters.TEXT & ~filters.COMMAND, confirm)],
+            },
+            fallbacks=[CommandHandler("cancel", cancel)],
+        )
+
+        app.add_handler(CommandHandler("start", start))
+        app.add_handler(CommandHandler("summary", summary))
+        app.add_handler(CommandHandler("progress", progress))
+        app.add_handler(CommandHandler("help", help_cmd))
+        app.add_handler(conv)
+
+        # Capture chat id dynamically
+        async def capture_chat(update: Update, context: ContextTypes.DEFAULT_TYPE):
+            global CHAT_ID
+            CHAT_ID = update.effective_chat.id
+        app.add_handler(MessageHandler(filters.COMMAND, capture_chat))
+
+        # Start reminders
+        start_scheduler()
+        print("⏰ Scheduler active: 11 PM reminder + 12 AM missed logger")
+        print("🤖 Bot running... keep this Render service alive ⏳")
+
+        await app.run_polling(allowed_updates=Update.ALL_TYPES)
+
     asyncio.run(main())
