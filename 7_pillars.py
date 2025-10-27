@@ -179,31 +179,8 @@ def start_scheduler():
     print("⏰ Scheduler active: 11 PM reminder + 12 AM missed logger")
 
 # ======================
-# 🚀 Main Entry
+# 🚀 Final Render-safe Main
 # ======================
-async def main():
-    app = Application.builder().token(TOKEN).build()
-
-    conv = ConversationHandler(
-        entry_points=[CommandHandler("update", update_cmd)],
-        states={
-            ASK: [MessageHandler(filters.TEXT & ~filters.COMMAND, ask_next)],
-            CONFIRM: [MessageHandler(filters.TEXT & ~filters.COMMAND, confirm)],
-        },
-        fallbacks=[CommandHandler("cancel", cancel)],
-    )
-
-    app.add_handler(CommandHandler("start", start))
-    app.add_handler(CommandHandler("summary", summary))
-    app.add_handler(CommandHandler("progress", progress))
-    app.add_handler(CommandHandler("help", help_cmd))
-    app.add_handler(conv)
-
-    start_scheduler()
-
-    print("🤖 Bot running... keep this Render service alive ⏳")
-    await app.run_polling()
-
 if __name__ == "__main__":
     import asyncio
 
@@ -236,6 +213,16 @@ if __name__ == "__main__":
         print("⏰ Scheduler active: 11 PM reminder + 12 AM missed logger")
         print("🤖 Bot running... keep this Render service alive ⏳")
 
-        await app.run_polling(allowed_updates=Update.ALL_TYPES)
+        # ✅ Safe start for Render (no nested loop issue)
+        await app.initialize()
+        await app.start()
+        await app.updater.start_polling()
 
-    asyncio.run(main())
+        try:
+            await asyncio.Event().wait()  # keeps alive
+        finally:
+            await app.updater.stop()
+            await app.stop()
+            await app.shutdown()
+
+    asyncio.get_event_loop().run_until_complete(main())
